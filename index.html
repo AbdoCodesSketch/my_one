@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CS 102 — Exam Simulator & Revision Hub (Lectures 1–8)</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-hover: #0284c7;
+    --correct: #22c55e;
+    --wrong: #ef4444;
+    --warn: #f59e0b;
+    --code-bg: #090d16;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding-bottom: 60px;
+  }
+  header {
+    background: rgba(15, 23, 42, 0.95);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    padding: 12px 16px;
+  }
+  .container { max-width: 960px; margin: 0 auto; }
+  .top-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .brand { font-size: 1.15rem; font-weight: 800; color: var(--accent); letter-spacing: -0.3px; }
+  .stats { display: flex; gap: 10px; font-size: 0.85rem; font-weight: 600; flex-wrap: wrap; }
+  .stat-pill {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  button {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  button:hover { border-color: var(--accent); }
+  button.active {
+    background: var(--accent);
+    color: #0f172a;
+    border-color: var(--accent);
+  }
+  .search-bar {
+    flex: 1;
+    min-width: 180px;
+    background: var(--code-bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+  }
+  main { padding: 16px; }
+  .q-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .q-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .badge {
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--accent);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 700;
+  }
+  .star-btn {
+    background: transparent;
+    border: none;
+    font-size: 1.1rem;
+    cursor: pointer;
+    color: var(--muted);
+    padding: 2px 6px;
+  }
+  .star-btn.starred { color: var(--warn); }
+  .q-title { font-size: 0.98rem; font-weight: 600; margin-bottom: 10px; }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    border-radius: 6px;
+    overflow-x: auto;
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 0.84rem;
+    color: #e2e8f0;
+    margin-bottom: 12px;
+  }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  @media (max-width: 640px) { .options { grid-template-columns: 1fr; } }
+  .opt-btn {
+    text-align: left;
+    padding: 9px 12px;
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 0.86rem;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .opt-btn.correct {
+    background: rgba(34, 197, 94, 0.18);
+    border-color: var(--correct);
+    color: #bbf7d0;
+  }
+  .opt-btn.wrong {
+    background: rgba(239, 68, 68, 0.18);
+    border-color: var(--wrong);
+    color: #fecaca;
+  }
+  .exp-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: rgba(56, 189, 248, 0.08);
+    border-left: 3px solid var(--accent);
+    border-radius: 4px;
+    font-size: 0.84rem;
+    color: #cbd5e1;
+    display: none;
+  }
+  .exp-box.show { display: block; }
+  .copy-btn {
+    float: right;
+    font-size: 0.75rem;
+    padding: 3px 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <div class="top-row">
+      <div class="brand">⚡ CS 102 Revision Hub (Lectures 1–8)</div>
+      <div class="stats">
+        <span class="stat-pill" id="scorePill">Score: 0 / 0 (0%)</span>
+        <span class="stat-pill" id="countPill">Showing: 100 Qs</span>
+        <button id="skimBtn" onclick="toggleSkim()">👁️ Skim Mode: OFF</button>
+        <button onclick="shuffleQuestions()">🔀 Shuffle</button>
+        <button onclick="resetProgress()">🔄 Reset</button>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="active" onclick="setFilter('ALL', this)">All (100)</button>
+      <button onclick="setFilter('L13', this)">Lec 1–3 (20)</button>
+      <button onclick="setFilter('L4', this)">Lec 4 (20)</button>
+      <button onclick="setFilter('L56', this)">Lec 5–6 (20)</button>
+      <button onclick="setFilter('L7', this)">Lec 7 (20)</button>
+      <button onclick="setFilter('L8', this)">Lec 8 (20)</button>
+      <button onclick="setFilter('MISS', this)">⚠️ Missed</button>
+      <button onclick="setFilter('STAR', this)">⭐ Starred</button>
+      <button onclick="setFilter('ESSAY', this)">💻 16 Code Templates</button>
+      <input type="text" id="searchBox" class="search-bar" placeholder="Search keyword, operator, function..." oninput="render()">
+    </div>
+  </div>
+</header>
+
+<main class="container" id="app"></main>
+
+<script>
+const MCQS = [
+  // LECTURES 1-3 (20 Qs)
+  {id:1, cat:'L13', tag:'Lec 1 • Generations', q:'Which programming language generation relies directly on binary numbers (0s and 1s) executed by computer hardware?', opts:['4th Generation','3rd Generation','2nd Generation','1st Generation (Machine Language)'], ans:3, exp:'1st Gen Machine Language uses raw binary 0s and 1s directly executed by hardware.'},
+  {id:2, cat:'L13', tag:'Lec 1 • Translators', q:'Which translator software converts Assembly language mnemonics (LOAD, ADD) into machine code, and which translates an entire High-Level Language program into an .exe at once?', opts:['Interpreter; Assembler','Assembler; Compiler','Compiler; Interpreter','Linker; Loader'], ans:1, exp:'Assembler translates Assembly; Compiler translates an entire HLL source program into machine code (.exe); Interpreter runs line-by-line.'},
+  {id:3, cat:'L13', tag:'Lec 1 • HLL Features', q:'What feature allows High-Level Language programs to run on different platforms, and what is saving code in libraries for future projects called?', opts:['Portability; Reusability','Maintainability; Readability','Reusability; Portability','Compilation; Interpretation'], ans:0, exp:'Portability = runs across platforms; Reusability = invoking saved library functions in future projects.'},
+  {id:4, cat:'L13', tag:'Lec 1 • History', q:'Match the historical language to its primary domain: FORTRAN (1957), COBOL (1959), and LISP (1959):', opts:['FORTRAN: AI, COBOL: Science, LISP: Business','FORTRAN: Scientific/Engineering, COBOL: Business Data, LISP: AI & Recursion','FORTRAN: Teaching, COBOL: Apple iOS, LISP: .NET','All three are 1st Gen languages'], ans:1, exp:'FORTRAN (IBM, 1957) = Scientific/Engineering; COBOL (1959) = Business data; LISP (1959) = AI research & introduced recursion.'},
+  {id:5, cat:'L13', tag:'Lec 1 • History', q:'Where was C created in 1972, when did C++ add OOP, and which organizations standardize modern C++ (C++17/20/23)?', opts:['IBM (1972), C++ (1995), IEEE','Bell Labs (1972), C++ (1983), ISO and IEC','Microsoft (2000), Apple (2014), W3C','Bell Labs (1964), Pascal (1970), ANSI'], ans:1, exp:'C was created at Bell Labs (1972); C++ added OOP in 1983; standardized by ISO and IEC. (BASIC 1964 & Pascal 1970 were teaching languages).'},
+  {id:6, cat:'L13', tag:'Lec 1 • 6 Logical Units', q:'Which logical unit performs math/logic calculations (+, -, *, /) versus supervising/coordinating all other units? And which of the following is NOT one of the 6 logical units?', opts:['CPU calculates; ALU supervises; Memory Unit','ALU calculates; CPU/Control Unit supervises; Database Unit is NOT a logical unit','RAM calculates; Secondary Storage supervises; Output Unit','ALU supervises; Input Unit calculates; BIOS Unit'], ans:1, exp:'Exam Trap: ALU performs calculations and comparisons; CPU/Control Unit coordinates/supervises. There is NO "Database Unit" among the 6 logical units.'},
+  {id:7, cat:'L13', tag:'Lec 1 • Storage & Supercomputers', q:'How does Primary Storage (RAM) differ from Secondary Storage, and what computers execute quadrillions of instructions per second?', opts:['RAM is slow/permanent; Secondary is fast/volatile; Microcontrollers','RAM is fast & volatile (temporary); Secondary is slower & non-volatile (permanent); Supercomputers','Both are volatile; Mainframes','RAM requires no power; Calculators'], ans:1, exp:'Primary memory (RAM) is fast and volatile; secondary storage (SSD/HDD) is permanent. Supercomputers execute quadrillions of instructions/sec.'},
+  {id:8, cat:'L13', tag:'Lec 1 • Data Hierarchy & Capacity', q:'Order the Data Hierarchy from smallest to largest, and state how many KB are in 1 MB (and GB in 1 TB):', opts:['Byte -> Bit -> Record -> Field -> File -> Database; 1000','Bit -> Byte (Character) -> Field -> Record -> File -> Database; 1024','Bit -> Field -> Byte -> File -> Record -> Database; 512','Field -> Record -> Byte -> Bit; 2048'], ans:1, exp:'Bit (0/1) -> Byte (8 bits) -> Field (name/age) -> Record (related fields) -> File (related records) -> Database (managed by DBMS). Each capacity unit is 1024.'},
+  {id:9, cat:'L13', tag:'Lec 1 • PDLC Phases', q:'In the Program Development Life Cycle (PDLC), which phase comes immediately after Algorithm Design, and which phase updates the program when the domain changes?', opts:['Problem Analysis; Compilation','Algorithm Implementation (coding); Maintenance','Maintenance; Problem Analysis','Debugging; Linking'], ans:1, exp:'PDLC order: 1. Problem Analysis -> 2. Algorithm Design -> 3. Algorithm Implementation -> 4. Maintenance (when domain changes).'},
+  {id:10, cat:'L13', tag:'Lec 2 • Skeleton & Preprocessor', q:'Where does C++ execution always begin, does #include <iostream> end with a semicolon, and what happens if main() ends without return 0;?', opts:['At #include; Yes; Runtime crash','At main(); No semicolon after #include; Implicitly returns 0 (successful termination)','At using namespace std; Yes; Syntax error','At first global variable; No; Returns -1'], ans:1, exp:'Execution starts in main(). Preprocessor directives (#include) NEVER end with a semicolon. Reaching the end of main() implicitly returns 0.'},
+  {id:11, cat:'L13', tag:'Lec 2 • Streams & Escape Sequences', q:'What is the difference between std::endl, \\n, \\r, and \\a in cout?', opts:['endl only prints a space; \\r deletes a line','endl outputs newline AND flushes buffer; \\n\\n creates a blank line; \\r moves cursor to start of current line; \\a sounds alert beep','\\r moves to next line; \\a prints letter a','They are ignored by the compiler'], ans:1, exp:'endl inserts newline + flushes output buffer; \\n is newline (\\n\\n = blank line); \\r returns cursor to start of current line; \\a is audible alert/bell.'},
+  {id:12, cat:'L13', tag:'Lec 2 • Identifiers & Whitespace', q:'Which identifier is VALID among (3g, 67h2, my-value, _under_bar_, h22), and how does the compiler treat whitespace inside vs. outside string literals?', opts:['3g is valid; all whitespace is deleted','_under_bar_ and h22 are valid; whitespace outside strings is ignored, inside "Hello World" is preserved','my-value is valid; whitespace causes syntax error','67h2 is valid; comments are executed'], ans:1, exp:'Identifiers contain only letters, digits, underscores, and CANNOT start with a digit. Whitespace/comments outside strings are ignored; spaces inside "" are kept.'},
+  {id:13, cat:'L13', tag:'Lec 2 • Types, const & Memory', q:'Which type is NOT a built-in primitive type (int, char, float, bool, string), what does const do, and does reading sum = a + b; destroy a and b?', opts:['bool is not primitive; const deletes variables; Yes','string is a Standard Library class (not primitive); const makes variables read-only; memory read is non-destructive','float is not primitive; const is optional; Yes','char is a class; const allows modification; No'], ans:1, exp:'string (std::string) is a library class, not a primitive built-in type. const variables cannot be modified after initialization. Reading from memory is non-destructive.'},
+  {id:14, cat:'L13', tag:'Lec 3 • Division, Modulus & Power', q:'What are the values of: int a = 17 / 5; int b = 10 % 3; int c = 56 / 10; int d = 56 % 10;? And how do you write x squared without <cmath>?', opts:['a=3.4, b=3, c=5.6, d=6; x^2','a=3, b=1, c=5, d=6; x * x (C++ has no ^ or ** exponent operator)','a=4, b=1, c=6, d=5; x**2','a=3, b=0, c=5, d=0; pow(x)'], ans:1, exp:'Integer division truncates toward zero (17/5 = 3, 56/10 = 5); modulus gives remainder (10%3 = 1, 56%10 = 6). C++ has no built-in exponent operator.'},
+  {id:15, cat:'L13', tag:'Lec 3 • Precedence & Associativity', q:'What is the value of: 7 + 12 % 5 - 7 * 2 ? And which operators associate Right-to-Left?', opts:['-11; +, -','-5 (since 12%5 = 2 and 7*2 = 14, so 7 + 2 - 14 = -5); Assignment (=) and Ternary (?:) associate Right-to-Left','4; *, /, %','14; <, <=, >, >='], ans:1, exp:'*, /, % evaluate left-to-right before +, -: 12%5 = 2, 7*2 = 14 -> 7 + 2 - 14 = -5. Assignment (=, +=) and conditional (?:) associate Right-to-Left.'},
+  {id:16, cat:'L13', tag:'Lec 3 • Final Exam Precedence Traces', q:'Evaluate the three Final Exam expressions:', code:'// (1) int x = 8;\nx = x-- + 2 * 3 / 6;\n// (2) int x = 30;\nx = (x + 3) / 5 % 2;\n// (3) int x;\nx = (3 * 9 * (3 + (9 * 3 / 3)));', opts:['(1) 8, (2) 1, (3) 162','(1) 9, (2) 0, (3) 324','(1) 10, (2) 3, (3) 243','(1) 9, (2) 1, (3) 324'], ans:1, exp:'(1) 2*3=6, 6/6=1, x-- yields 8 -> 8+1 = 9. (2) 33/5 = 6, 6%2 = 0. (3) 9*3/3 = 9, 3+9 = 12, 27*12 = 324.'},
+  {id:17, cat:'L13', tag:'Lec 3 • Mod-by-Zero & Relational Trap', q:'What happens in int x = 2 % (2 - 2) * ((2 + 2) / 2);? And which of (<=, =!, ==, !=) is a syntax error?', opts:['x = 0; != is invalid','Runtime error / undefined behavior due to modulo by zero (2 % 0); =! is invalid (inequality is !=)','x = 2; == is invalid','Compile error; <= is invalid'], ans:1, exp:'2 - 2 = 0, so 2 % 0 causes division/modulo-by-zero undefined behavior at runtime. Inequality is written !=, never =!.'},
+  {id:18, cat:'L13', tag:'Lec 3 • Selection Traps (= vs ==)', q:'What is the bug in: if (gender = 1) cout << "Woman"; else cout << "Man"; ? And how are integers treated in if (x)?', opts:['else needs a condition; only 1 is true','Uses assignment (=) instead of equality (==), assigning 1 (true) so it always prints Woman; any nonzero int is true, 0 is false','gender must be char; negative is false','No bug'], ans:1, exp:'gender = 1 assigns 1 and evaluates to true! Use gender == 1. In C++ boolean contexts, 0 is false and any nonzero value is true.'},
+  {id:19, cat:'L13', tag:'Lec 3 • Dangling Else Trap (Final 2025)', q:'What is the exact output when x = 5 and y = 7?', code:'if (y == 8)\n  if (x == 5)\n    cout << "@@@@@ ";\nelse\n  cout << "##### ";\ncout << "$$$$$ ";\ncout << "&&&&&";', opts:['##### $$$$$ &&&&&','$$$$$ &&&&&','@@@@@ $$$$$ &&&&&','Nothing'], ans:1, exp:'Without curly braces {}, a dangling else pairs with the nearest unmatched if (if(x == 5)). Since y == 8 is false, the entire nested if-else is skipped!'},
+  {id:20, cat:'L13', tag:'Lec 2–3 • Escape Sequence Trace', q:'What is the output of the following statement?', code:'cout << "*\\n**\\n***" << endl;', opts:['* ** *** on one line','3 lines: * on line 1, ** on line 2, *** on line 3','6 stars on one line','Syntax error'], ans:1, exp:'Each \\n moves the cursor to the beginning of the next line, printing a 3-row right-angled triangle of stars.'},
+
+  // LECTURE 4 (20 Qs)
+  {id:21, cat:'L4', tag:'Lec 4 • switch Fall-Through', q:'What is the output of this switch statement?', code:'char op = \'Q\';\nswitch (op) {\n  case \'U\': cout << "A"; break;\n  case \'Q\': cout << "B";\n  case \'R\': cout << "C"; break;\n  default:  cout << "F";\n}', opts:['B','BC','BCF','ABCF'], ans:1, exp:'op matches case \'Q\' (prints B). Because there is no break;, execution falls through into case \'R\' (prints C) and then hits break;.'},
+  {id:22, cat:'L4', tag:'Lec 4 • switch Rules', q:'Which data types are allowed in a switch(expression), is the default case required, and does a last default case need break;?', opts:['float and string allowed; default is mandatory; break required','Only integral types (int, char); default is optional; no break needed if default is last','double allowed; default is required; no break needed','bool only; default causes error if omitted'], ans:1, exp:'switch only accepts integral expressions (int, char, enum). The default case is optional, and if placed at the end, control exits naturally without break.'},
+  {id:23, cat:'L4', tag:'Lec 4 • switch Debugging (Quiz 1)', q:'Identify the logical error in the following code when value is an even integer:', code:'switch (value % 2) {\n  case 0: cout << "Even integer" << endl;\n  case 1: cout << "Odd integer" << endl;\n}', opts:['value % 2 is not allowed in switch','Missing break; at the end of case 0:, causing fall-through that prints BOTH Even and Odd for even numbers','case 0 is invalid','Missing default syntax error'], ans:1, exp:'Omitting break; after case 0 causes execution to fall through into case 1.'},
+  {id:24, cat:'L4', tag:'Lec 4 • switch No-Match Behavior', q:'What happens if a switch statement has NO matching case label and NO default case?', opts:['Compile-time error','Runtime crash','The entire switch block is simply skipped and execution continues at the next statement','It executes the first case by default'], ans:2, exp:'If no case matches and no default is present, switch does nothing and continues to the statement following the closing brace.'},
+  {id:25, cat:'L4', tag:'Lec 4 • Ternary Operator (?:)', q:'What is the output of the following code?', code:'int x = 5, y = 10;\ncout << (x != y ? ++x : y++);', opts:['5','6','10','11'], ans:1, exp:'Since x != y (5 != 10) is true, the second operand (++x) is evaluated, incrementing x to 6 and printing 6 (y++ is never evaluated).'},
+  {id:26, cat:'L4', tag:'Lec 4 • Ternary Mod Trap (Quiz 1)', q:'What is the output of the following code?', code:'int n, k = 5;\nn = (100 % k ? k + 1 : k - 1);\ncout << n << " " << k;', opts:['6 5','4 5','0 5','4 4'], ans:1, exp:'100 % 5 evaluates to 0. In C++, 0 is false! Therefore the ternary operator selects the third operand (k - 1 = 4), while k remains 5.'},
+  {id:27, cat:'L4', tag:'Lec 4 • Ternary + Integer Division (Final 2025)', q:'What is the output of this Final Exam snippet?', code:'int a = 3;\ncout << (a > 5 ? a * 2 : a / 2) << " ";\ncout << a++;', opts:['6 3','1 3','1.5 4','1 4'], ans:1, exp:'a > 5 (3 > 5) is false, so it evaluates integer division a / 2 = 3 / 2 = 1. Next, postfix a++ prints the current value 3 (then increments a to 4).'},
+  {id:28, cat:'L4', tag:'Lec 4 • Ternary + switch Combo (Final 2025)', q:'What is the output of this Final Exam code?', code:'int a = 4, b = 9, c = 5, d = 6;\nif (a == 4) cout << (d == 9 ? "9 " : "11 ");\nelse cout << "13 ";\nswitch (a) {\n  case 4: cout << (c == 3 ? "15 " : "16 ");\n  case 5: cout << "17 "; break;\n  default: cout << "18 ";\n}', opts:['11 16','11 16 17','9 15 17','11 16 17 18'], ans:1, exp:'a==4 is true and d==9 is false -> prints "11 ". In switch(4), c==3 is false -> prints "16 ", then falls through into case 5 -> prints "17 " and breaks.'},
+  {id:29, cat:'L4', tag:'Lec 4 • Prefix vs. Postfix Rule', q:'Assuming int x = 4;, which of the following statements will NOT result in y containing the value 5 after execution?', opts:['y = 5;','y = x++;','y = ++x;','y = x + 1;'], ans:1, exp:'Postfix y = x++; assigns the current value of x (4) to y FIRST, and then increments x to 5. So y holds 4, not 5.'},
+  {id:30, cat:'L4', tag:'Lec 4 • Prefix/Postfix Trace (Quiz 1)', q:'What are the outputs of these two Quiz 1 code segments?', code:'// Segment A:\nint y = 4;\ncout << y; cout << --y; cout << y--;\n\n// Segment B:\nint x = 3;\ncout << ++x << " "; cout << x++ << " "; cout << x;', opts:['A: 432, B: 455','A: 433, B: 445','A: 443, B: 345','A: 332, B: 444'], ans:1, exp:'Segment A: prints 4, --y makes 3 (prints 3), y-- prints 3 (then becomes 2) -> 433. Segment B: ++x makes 4 (prints 4), x++ prints 4 (becomes 5), prints 5 -> 4 4 5.'},
+  {id:31, cat:'L4', tag:'Lec 4 • Chained Increment Trace', q:'What is the output of the following code (Lecture 4 Slide 25)?', code:'int a = 7;\ncout << a << " ";\ncout << a++ << " ";\ncout << a << " ";\ncout << --a << " ";\ncout << a-- << " ";\ncout << a;', opts:['7 7 8 7 7 6','7 8 8 7 6 6','7 7 8 6 5 4','8 8 9 8 7 6'], ans:0, exp:'Prints 7; a++ prints 7 (a=8); prints 8; --a makes 7 and prints 7; a-- prints 7 (a=6); prints 6 -> 7 7 8 7 7 6.'},
+  {id:32, cat:'L4', tag:'Lec 4 • Expression Increment Trace', q:'What is the output of the following code (Quiz 2 2023)?', code:'int x = 1, y = 2, z = 3;\ncout << ++x << y-- << " " << x * y * z;', opts:['22 6','12 6','21 6','22 12'], ans:0, exp:'++x increments x to 2 (prints 2); y-- prints 2 then decrements y to 1; then x * y * z = 2 * 1 * 3 = 6 -> 22 6.'},
+  {id:33, cat:'L4', tag:'Lec 4 • Array Increment Trace (Final 2025)', q:'What is the output of this Final Exam array trace?', code:'int arr[5] = {1, 2, 3, 4, 5};\nint x = ++arr[1];\nint y = arr[2]++;\nint z = arr[3] + arr[4];\ncout << x << " " << y << " " << z;', opts:['2 3 9','3 3 9','3 4 9','2 4 7'], ans:1, exp:'arr is 0-indexed: arr[1] is 2, so ++arr[1] makes x = 3. arr[2] is 3, so postfix arr[2]++ assigns y = 3 (then arr[2] becomes 4). arr[3]+arr[4] = 4+5 = 9 -> 3 3 9.'},
+  {id:34, cat:'L4', tag:'Lec 4 • Unsequenced Modification Trap', q:'What happens when a variable is modified and used multiple times in the same unsequenced expression, such as cout << ++x + x++; ?', opts:['Always prints 2*x + 1','Always prints 2*x + 2','Undefined behavior (compiler-dependent evaluation order)','Syntax error'], ans:2, exp:'Modifying a scalar variable more than once without an intervening sequence point (++x + x++) causes Undefined Behavior in C++.'},
+  {id:35, cat:'L4', tag:'Lec 4 • 4 Ways to Subtract 1 (Final Exam)', q:'Which set shows four valid, distinct C++ statements that each subtract 1 from integer variable z?', opts:['z = z - 1;  z -= 1;  --z;  z--;','z - 1;  z = -1;  --z;  z**;','z = 1 - z;  z -= 1;  !z;  z--;','z /= 1;  z -= 1;  --z;  z--;'], ans:0, exp:'Standard Final Exam question: z = z - 1; (assignment), z -= 1; (compound assignment), --z; (prefix), and z--; (postfix) all decrement z by 1.'},
+  {id:36, cat:'L4', tag:'Lec 4 • Compound Assignment', q:'What is the value of x after executing: int x = 10; x += 5; x -= 3; x *= 2; ? And how do you multiply variable power by x in-place?', opts:['20; power =* x;','24; power *= x;','17; x *= power;','30; power = power + x;'], ans:1, exp:'10 + 5 = 15 -> 15 - 3 = 12 -> 12 * 2 = 24. Compound multiplication is written power *= x;.'},
+  {id:37, cat:'L4', tag:'Lec 4 • Logical Precedence & Truth Table', q:'What is the precedence order among Logical operators (!, &&, ||), and what does !(0 || 1) && (1 && 0) evaluate to?', opts:['&& > || > !; true (1)','! (highest) > && > || (lowest); false (0)','|| > && > !; false (0)','All equal left-to-right; true (1)'], ans:1, exp:'Logical NOT (!) has highest precedence, followed by AND (&&), then OR (||). Here (0 || 1) is 1, so !(1) is 0 (false); false && anything is false (0).'},
+  {id:38, cat:'L4', tag:'Lec 4 • Short-Circuit OR Trap (Final 2025)', q:'What is the exact output of this Final Exam code?', code:'int found = 0, count = 5;\nif (!found || --count == 0)\n  cout << "danger ";\ncout << "count = " << count;', opts:['danger count = 4','danger count = 5','count = 5','count = 4'], ans:1, exp:'Since found is 0, !found is true (1). The || operator short-circuits when the left operand is true, so --count == 0 is NEVER evaluated! count stays 5.'},
+  {id:39, cat:'L4', tag:'Lec 4 • Short-Circuit AND Guard', q:'What is the output of the following code?', code:'int x = 0, y = 5;\nif (x > 0 && y / x > 1)\n  cout << "Valid";\nelse\n  cout << "Invalid";', opts:['Valid','Invalid (short-circuit evaluation of x > 0 skips y / x, preventing division by zero)','Runtime crash due to y / 0','Compile error'], ans:1, exp:'In &&, if the left side (x > 0) is false, the right side (y / x > 1) is never evaluated, preventing a division-by-zero crash.'},
+  {id:40, cat:'L4', tag:'Lec 4 • Range Check Condition', q:'Which logical expression correctly checks if a number x is OUTSIDE the closed range [0, 10] (i.e. less than 0 OR greater than 10)?', opts:['(x < 0 && x > 10)','(x < 0 || x > 10)','!(x == 0)','(0 <= x <= 10)'], ans:1, exp:'A single number cannot be simultaneously < 0 and > 10, so use Logical OR: (x < 0 || x > 10).'},
+
+  // LECTURES 5-6 (20 Qs)
+  {id:41, cat:'L56', tag:'Lec 5 • while vs. do...while Minimum Runs', q:'How many times does the loop body execute in each snippet below?', code:'// Snippet 1:\nint i = 10;\nwhile (i < 5) { cout << i; i++; }\n\n// Snippet 2:\nint j = 10;\ndo { cout << j; j++; } while (j < 5);', opts:['Snippet 1: 1 time; Snippet 2: 1 time','Snippet 1: 0 times (pre-test); Snippet 2: 1 time (post-test)','Snippet 1: 0 times; Snippet 2: 0 times','Infinite loop'], ans:1, exp:'while is a pre-test loop (condition 10 < 5 is false initially -> 0 runs). do...while is post-test and ALWAYS executes at least once before checking the condition.'},
+  {id:42, cat:'L56', tag:'Lec 5 • Missing Braces Trap (Quiz 2)', q:'What is the output of Snippet A vs. Snippet B?', code:'// Snippet A:\nint x = 9;\nwhile (x > 0)\n  x--;\ncout << x;\n\n// Snippet B:\nint k = 5;\nwhile (k > 0)\n  cout << k;\n  k--;', opts:['A prints 9876543210; B prints 54321','A prints 0 (only x--; is inside the loop); B is an infinite loop printing 5 forever (k--; is outside the loop)','A prints 9; B prints 0','Both cause syntax errors'], ans:1, exp:'Without curly braces {}, a loop body contains ONLY the first statement! In A, x decrements to 0 then prints 0 once. In B, k-- is outside the loop, so k stays 5 forever.'},
+  {id:43, cat:'L56', tag:'Lec 5 • do...while Syntax Errors (Final Exam)', q:'Identify the errors in these two Past Exam do...while snippets:', code:'// (1) Final Exam 2025:\nint i = 0;\ndo\n  cout << i << endl;\n  i++;\nwhile (i < 5);\n\n// (2) Quiz 1 2024:\ndo { cout << c; c += 2; } While (c < 100)', opts:['No errors','(1) Missing curly braces {} around multi-statement do body; (2) Capital W in While and missing semicolon ; at the end','do loops cannot increment variables','while condition must be true'], ans:1, exp:'Multi-statement do...while bodies require braces {}, C++ keywords are case-sensitive (while, not While), and do...while MUST end with a semicolon (;).'},
+  {id:44, cat:'L56', tag:'Lec 5 • for Header Rules & Float Trap', q:'Are the 3 expressions in a for(init; cond; inc) header required, what does for(;;) do, and why is using a float/double loop counter an error?', opts:['All 3 are mandatory; for(;;) is a syntax error; floats are too fast','All 3 are optional; omitting the condition (like for(;;)) creates an infinite loop; floats are approximate in binary memory causing imprecise iteration counts','Only condition is required; floats cannot use ++','for headers cannot declare variables'], ans:1, exp:'All 3 expressions in a for header are optional (though the two semicolons ; ; are required). Omitting the condition assumes true (infinite loop). Never use float for counters due to binary rounding inaccuracy.'},
+  {id:45, cat:'L56', tag:'Lec 5 • Variable Scope Error (Quiz 1)', q:'Which line number causes a compile-time error in this Quiz 1 code?', code:'1 #include <iostream>\n2 using namespace std;\n3 int main() {\n4   for (int x = 1; x < 10; x++)\n5     x = x++;\n6   cout << x;\n7 }', opts:['Line 4','Line 5','Line 6 (x was declared in the for header on line 4, so its scope ends after line 5; x is undeclared on line 6)','No error'], ans:2, exp:'A control variable declared inside a for loop header has block scope limited strictly to that loop. Without braces, the loop ends after line 5.'},
+  {id:46, cat:'L56', tag:'Lec 5 • Double Increment in for Loop', q:'What is the output of these two Quiz 1 / Quiz 2 for loops?', code:'// Loop 1 (Quiz 1 2023):\nint x = 2;\nfor (; x < 5; x++) x = x + 1;\ncout << x;\n\n// Loop 2 (Quiz 2 2023):\nfor (int i = 1; i < 20; i += 2) cout << i++ << " ";', opts:['Loop 1: 5; Loop 2: 1 3 5 7 9 11 13 15 17 19','Loop 1: 6; Loop 2: 1 4 7 10 13 16 19','Loop 1: 4; Loop 2: 2 4 6 8 10','Infinite loops'], ans:1, exp:'Loop 1: x=2 -> body makes 3 -> header x++ makes 4; next iter 4 -> body 5 -> header x++ makes 6 (exits and prints 6). Loop 2: i++ prints i and adds 1, then header i+=2 adds 2 (total step +3) -> 1 4 7 10 13 16 19.'},
+  {id:47, cat:'L56', tag:'Lec 5 • Condition Increment Traces', q:'What is the output of Loop A vs. Loop B?', code:'// Loop A:\nint i = 0;\nwhile (i++ < 5) cout << i << " ";\n\n// Loop B:\nint count = 3;\nwhile (count-- > 0) cout << count << " ";', opts:['A: 0 1 2 3 4; B: 3 2 1','A: 1 2 3 4 5; B: 2 1 0','A: 1 2 3 4; B: 3 2 1 0','A: 0 1 2 3 4 5; B: 2 1'], ans:1, exp:'Postfix in the condition checks the old value first, then updates the variable BEFORE entering the body! A tests 0..4 and prints 1..5; B tests 3..1 and prints 2 1 0.'},
+  {id:48, cat:'L56', tag:'Lec 5 • Powers of 3 & do-while Modulo', q:'What is the output of these two traces?', code:'// Trace 1 (Lec 5 Slide 8):\nint product = 3;\nwhile (product <= 100) product *= 3;\ncout << product;\n\n// Trace 2 (Quiz 1 2024):\nint x = 4, y = 5;\ndo { y %= x--; cout << y << " "; } while (x > 0);', opts:['Trace 1: 81; Trace 2: 4 3 2 1','Trace 1: 243; Trace 2: 1 1 1 0','Trace 1: 100; Trace 2: 0 0 0 0','Trace 1: 243; Trace 2: 1 2 3 4'], ans:1, exp:'Trace 1: 3 -> 9 -> 27 -> 81 -> 243 (first power of 3 > 100). Trace 2: 5%4=1 (x=3), 1%3=1 (x=2), 1%2=1 (x=1), 1%1=0 (x=0) -> 1 1 1 0.'},
+  {id:49, cat:'L56', tag:'Lec 5 • Final 2025 do...while Trace', q:'What is the exact output of this Final Exam 2025 question?', code:'int i = 0, x = 0;\ndo {\n  if (i % 5 == 0) { cout << x; x++; }\n  ++i;\n} while (i < 10);\ncout << x;', opts:['01','012','0123','12'], ans:1, exp:'When i=0 (0%5==0): prints x (0), x becomes 1. When i=5 (5%5==0): prints x (1), x becomes 2. Loop ends at i=10, then final cout << x prints 2 -> 012.'},
+  {id:50, cat:'L56', tag:'Lec 6 • break vs. continue Rules', q:'How do break and continue differ inside loops, and where does continue jump in a for loop vs. a while loop?', opts:['break skips to next iteration; continue exits the loop','break immediately terminates the enclosing loop/switch; continue skips remaining body statements and jumps to the increment step in for (or condition check in while)','break exits all nested loops at once; continue restarts main()','continue is allowed in switch to exit cases'], ans:1, exp:'break exits the innermost enclosing loop or switch immediately. continue skips the rest of the current iteration (jumping to the increment expression in for, or condition test in while).'},
+  {id:51, cat:'L56', tag:'Lec 6 • Dead-Code continue Trap (Final 2025)', q:'What is the output of this Final Exam nested loop with continue?', code:'int a, b, c = 4;\nfor (a = 1; a <= 3; a++) {\n  for (b = a; b <= c; b++) cout << b;\n  cout << " ";\n  continue;\n  c++;\n}', opts:['1234 234 34','1234 2345 3456','123 23 3','1234 1234 1234'], ans:0, exp:'Because continue jumps straight to the outer loop increment (a++), the statement c++; after continue is unreachable dead code! c stays 4, printing 1234 234 34.'},
+  {id:52, cat:'L56', tag:'Lec 6 • Nested Loop break & continue Traces', q:'What are the outputs of Trace A (Final 2025) and Trace B?', code:'// Trace A:\nfor (int i = 0; i < 3; i++) {\n  if (i == 1) continue;\n  for (int j = 0; j < 2; j++) cout << i + j << " ";\n}\n// Trace B:\nfor (int i = 1; i <= 2; i++) {\n  for (int j = 1; j <= 3; j++) {\n    if (j == 2) break;\n    cout << i << j << " ";\n  }\n}', opts:['A: 0 1 1 2 2 3; B: 11 12 21 22','A: 0 1 2 3; B: 11 21','A: 0 1 2 2; B: 11','A: 1 2 2 3; B: 11 13 21 23'], ans:1, exp:'Trace A: i=0 prints 0 1; i=1 is skipped by continue; i=2 prints 2 3 -> 0 1 2 3. Trace B: break only exits the inner loop when j==2, so only j=1 prints for each i -> 11 21.'},
+  {id:53, cat:'L56', tag:'Lec 6 • while + continue Odd Filter (Quiz 2)', q:'What is the output of the following Quiz 2 code?', code:'int x = 1;\nwhile (x < 10) {\n  x++;\n  if (x % 2 == 0) continue;\n  cout << x << " ";\n}', opts:['1 3 5 7 9','3 5 7 9','2 4 6 8 10','1 3 5 7 9 11'], ans:1, exp:'Watch the order: x starts at 1, but x++ increments it to 2 BEFORE the print! When x=9, x++ makes 10 (even, skipped), and then x < 10 is false. So it prints 3 5 7 9 (no 1!).'},
+  {id:54, cat:'L56', tag:'Lec 6 • Nested Loop Traces (Quiz 2)', q:'What are the outputs of Quiz 2 Trace 1 and Trace 2?', code:'// Trace 1:\nfor (int i = 1; i <= 2; i++)\n  for (int j = i; j <= 2; j++)\n    cout << i << "@";\n\n// Trace 2:\nfor (int i = 1; i <= 3; i++) {\n  for (int j = 3; j >= i; j--) cout << j << " ";\n  cout << endl;\n}', opts:['Trace 1: 1@2@; Trace 2: 1 2 3','Trace 1: 1@1@2@; Trace 2: Row 1: 3 2 1, Row 2: 3 2, Row 3: 3','Trace 1: 1@2@2@; Trace 2: 3 3 3','Trace 1: 1@2@1@; Trace 2: 1 2 3 2 3 3'], ans:1, exp:'Trace 1: i=1 runs j=1,2 (prints 1@1@); i=2 runs j=2 (prints 2@) -> 1@1@2@. Trace 2 counts j down from 3 to i on each row.'},
+  {id:55, cat:'L56', tag:'Lec 6 • Centered Number Pyramid (Final 2025)', q:'What does the following Final Exam 2025 nested loop print?', code:'for (int i = 1; i <= 5; i++) {\n  for (int j = 5; j > i; j--) cout << \' \';\n  for (int k = 1; k < 2 * i; k++) cout << i;\n  cout << endl;\n}', opts:['A single line 12345','A centered pyramid of numbers: row 1 has one 1, row 2 has three 2s, row 3 has five 3s, row 4 has seven 4s, row 5 has nine 5s','Five rows of 5 stars','Nothing'], ans:1, exp:'The first inner loop prints (5 - i) leading spaces, and the second inner loop prints (2*i - 1) copies of digit i on each row.'},
+  {id:56, cat:'L56', tag:'Lec 5 • Odd/Even Sum Loop Headers (Quiz 1)', q:'Which for loop sums the odd integers between 10 and 1, and which prints descending multiples of 3 from 15 down to 3?', opts:['for(int c=9; c>=1; c-=2) sum+=c;  and  for(int i=15; i>=3; i-=3)','for(int c=10; c>=1; c-=2) sum+=c;  and  for(int i=15; i<=3; i-=3)','for(int c=1; c<=10; c++) sum+=c;  and  for(int i=3; i<=15; i+=3)','for(int c=9; c>9; c-=2) sum*=c;  and  for(int i=15; i>3; i-=3)'], ans:0, exp:'Odd numbers between 10 and 1 start at 9 down to 1 (c -= 2). Descending multiples of 3 from 15 down to 3 require i >= 3 and i -= 3.'},
+  {id:57, cat:'L56', tag:'Lec 5 • UML Diamonds & Nested Complexity', q:'In UML Activity Diagrams, how do the Decision and Merge symbols differ? And what is the time complexity of an n-by-m nested loop?', opts:['Decision is a circle, Merge is a box; O(n + m)','Both are diamonds: Decision splits 1 flow into 2 based on a condition, while Merge combines multiple flows into 1 without a condition; O(n * m)','Decision ends a loop; O(1)','Merge requires a boolean condition; O(n - m)'], ans:1, exp:'Both Decision and Merge are diamonds in UML; Decision branches on a [condition], Merge joins flows without a condition. Nested loop runs n * m times = O(n * m).'},
+  {id:58, cat:'L56', tag:'Lec 5 • goto Unconditional Jump', q:'What does the C++ goto statement do, and in the Lecture 5 average program, why do we divide sum by (i - 1) after jumping to jump:?', opts:['Exits the program; because arrays are 0-indexed','Performs an unconditional jump to a labeled statement (label:) in the same function; because the negative number triggered goto on iteration i after i-1 valid positive numbers','Calls a function; to prevent division by zero','Skips one iteration like continue'], ans:1, exp:'goto label; jumps unconditionally to label: in the same function. If the user enters a negative number on attempt i, only (i - 1) valid numbers were added to sum.'},
+  {id:59, cat:'L56', tag:'Lec 6 • Quiz 2 Fill-in-the-Blank Loops', q:'In Quiz 2 2023: (1) What condition in while (count <= 6) alternates "****" on odd rows and "++++++++" on even rows using (cond ? "****" : "++++++++")? (2) What condition in while(...) with int n = 0; prints rows for n = 1 to 5?', opts:['(1) count % 2 == 0; (2) n++ <= 5','(1) count % 2 (or count % 2 == 1); (2) ++n <= 5','(1) count / 2 == 0; (2) n < 5','(1) count > 6; (2) --n >= 1'], ans:1, exp:'(1) On odd rows (1,3,5), count % 2 is 1 (true), choosing "****". (2) Starting from n = 0, pre-increment ++n <= 5 increments n to 1 before printing row 1 and stops after 5.'},
+  {id:60, cat:'L56', tag:'Lec 6 • Dual Variable for Header', q:'How do you correctly declare and initialize two integer variables x and y inside a single for loop header?', opts:['for (int x = 0; int y = 0; x < 10; x++)','for (int x = 0, y = 0; x < 10; x++)','for (int x : y; x < 10; x++)','It is impossible in C++'], ans:1, exp:'Separate multiple variables of the same type in the initialization clause with a comma: for (int x = 0, y = 0; x < 10; x++).'},
+
+  // LECTURE 7 (20 Qs)
+  {id:61, cat:'L7', tag:'Lec 7 • <cmath> Negative Rounding Trap', q:'What do ceil(9.2), floor(9.2), ceil(-9.8), and floor(-9.8) evaluate to using <cmath>?', opts:['10.0, 9.0, -10.0, -9.0','10.0, 9.0, -9.0, -10.0','9.0, 10.0, -9.0, -10.0','10.0, 9.0, -9.8, -9.8'], ans:1, exp:'ceil(x) rounds UP (toward +infinity) to the smallest integer >= x: ceil(-9.8) = -9.0! floor(x) rounds DOWN (toward -infinity) to the largest integer <= x: floor(-9.8) = -10.0!'},
+  {id:62, cat:'L7', tag:'Lec 7 • <cmath> Functions & Radians', q:'What do sqrt(900.0), pow(2.0, 3.0), fabs(-8.76), log10(100.0), and cos(0.0) return? And what unit must angles be in for sin/cos/tan?', opts:['30.0, 6.0, -8.76, 10.0, 0.0; Degrees','30.0, 8.0, 8.76, 2.0, 1.0; Radians','90.0, 8.0, 8.76, 1.0, 1.0; Degrees','30.0, 8.0, 8.0, 2.0, 0.0; Gradians'], ans:1, exp:'sqrt(900)=30.0, pow(2,3)=8.0, fabs(-8.76)=8.76, log10(100)=2.0, cos(0)=1.0. All <cmath> trig functions take angles in Radians.'},
+  {id:63, cat:'L7', tag:'Lec 7 • Standard Library Headers', q:'Match the C++ header to its purpose: <cctype>, <cstring>, <string>, <fstream>, and <vector>:', opts:['<cctype>: files, <fstream>: dynamic arrays, <vector>: chars','<cctype>: char testing/case conversion, <cstring>: C-style strings, <string>: std::string class, <fstream>: disk file I/O, <vector>: dynamic arrays','<cstring>: math, <vector>: C-strings','All are included automatically in <iostream>'], ans:1, exp:'Know these 5 headers from Lecture 6/7 Slide 17: <cctype> (char checks), <cstring> (C-strings), <string> (std::string), <fstream> (file I/O), <vector> (dynamic arrays).'},
+  {id:64, cat:'L7', tag:'Lec 7 • Prototype vs. Signature (Quiz 2)', q:'Is the statement "A function prototype tells the compiler ONLY the name of the function and the types of its arguments" True or False?', opts:['True','False — a function prototype ALSO specifies the return type; it is the function signature that includes ONLY the function name and parameter types (omitting return type)','True for void functions only','False — parameter variable names are mandatory in prototypes'], ans:1, exp:'Exam Trap: Prototype = return type + name + parameter types (parameter names are optional, e.g. int f(int);). Signature = name + parameter types/order (NO return type).'},
+  {id:65, cat:'L7', tag:'Lec 7 • Return Values & void Rules', q:'How many values can a C++ function return directly via return, what keyword indicates no return value, and what happens if a void function executes return 5;?', opts:['Unlimited values; null; returns 0','At most ONE value directly; void; causes a compilation error','Two values; empty; prints 5','One value; int; converts void to int'], ans:1, exp:'A function can return at most one value directly via return. void functions cannot return a value (attempting return 5; is a compile error, though a bare return; is allowed to exit early).'},
+  {id:66, cat:'L7', tag:'Lec 7 • Global Functions & Variables', q:'What are functions declared outside any class (like main() and <cmath> functions) called? And what is a variable declared outside of any function or block called?', opts:['Member functions; Local variable','Global functions; Global variable','Inline classes; Register variable','Private functions; Parameter'], ans:1, exp:'Functions not belonging to a class are Global Functions. Variables declared outside any function/block have file scope and are Global Variables.'},
+  {id:67, cat:'L7', tag:'Lec 7 • The 3 add() Function Patterns', q:'In Dr. Doha\'s Lecture 6/7 slides, how do the three patterns (1) void add(), (2) void add(int a, int b), and (3) int add(int a, int b) handle cin and cout?', opts:['All three put cin and cout in main()','(1) Both cin and cout are inside void add(); (2) cin is in main() and cout is inside void add(int, int); (3) cin and cout are in main() while int add(int, int) returns a + b','(1) returns int; (2) returns void; (3) uses pointers','None of them use return'], ans:1, exp:'Pattern 1: self-contained void add() reads and prints. Pattern 2: main() reads and passes to void add(a,b) which prints. Pattern 3: main() reads, calls int add(a,b), and prints returned sum.'},
+  {id:68, cat:'L7', tag:'Lec 7 • Chained add(c, d) Trace', q:'If the user inputs 1 and 2 for a and b, what does this program print?', code:'int add(int a, int b) { return a + b; }\nint main() {\n  int a, b, c, d;\n  cin >> a >> b; // Input: 1 2\n  c = add(a, b);\n  d = add(a, b);\n  cout << add(c, d);\n}', opts:['3','5','6','12'], ans:2, exp:'add(1, 2) returns 3, so c = 3 and d = 3. Then add(c, d) computes add(3, 3) = 6.'},
+  {id:69, cat:'L7', tag:'Lec 7 • Function Header Syntax Error (Final Exam)', q:'Identify the two compilation errors in this Final Exam function definition:', code:'void f(double a); {\n  float a;\n  cout << a << endl;\n}', opts:['void functions cannot take double; cout cannot print float','Extraneous semicolon (;) after the function header void f(double a) AND redeclaration of parameter a as local variable float a in the same scope','Missing return 0;','Function name f is too short'], ans:1, exp:'A function prototype ends with ;, but a function definition header MUST NOT have a semicolon before {. Also, redeclaring parameter a as float a causes a redefinition error.'},
+  {id:70, cat:'L7', tag:'Lec 7 • Missing Argument & Duplicate Signature', q:'What happens if (1) int calc(int x, int y); (no defaults) is called as calc(3);, or (2) two functions in the same scope have the exact same signature?', opts:['(1) y defaults to 0; (2) second function is ignored','Both cause a compilation error (too few arguments in call; function redefinition/ambiguity)','(1) y defaults to 3; (2) they run in parallel','Runtime crash only'], ans:1, exp:'Calling a function with fewer arguments than required (when no default arguments exist) or defining two functions with identical signatures causes a compilation error.'},
+  {id:71, cat:'L7', tag:'Lec 7 • Default Arguments Rules (Final & Quiz 2)', q:'Where must Default Arguments be specified, where must they be positioned in the parameter list, and what is the rule when omitting arguments in a call?', opts:['In the return statement; leftmost position; any argument can be omitted with commas f(, 5)','In the function declaration/prototype (first occurrence); rightmost (trailing) parameters; if you omit an argument, ALL arguments to its right must also be omitted','In both prototype and definition; middle position','Inside main() only'], ans:1, exp:'Default arguments are provided in the prototype, must be the rightmost (trailing) parameters (e.g., int multiply(int x, int y = 2);), and any omitted argument requires omitting all arguments to its right.'},
+  {id:72, cat:'L7', tag:'Lec 7 • Default Arguments Trace (Final 2025)', q:'What are the outputs of Trace 1 (Quiz 2) and Trace 2 (Final 2025)?', code:'// Trace 1:\nint fun1(int x = 0, int y = 0) { return x + y; }\n// Call: cout << fun1(5);\n\n// Trace 2:\nint fun2(int x = 0, int y = 1) { return x * y; }\n// Call: cout << fun2(5);', opts:['Trace 1: 0; Trace 2: 0','Trace 1: 5; Trace 2: 5','Trace 1: 10; Trace 2: 6','Compiler error'], ans:1, exp:'In both calls, 5 overrides the first parameter x, while y uses its default value: fun1(5) = 5 + 0 = 5; fun2(5) = 5 * 1 = 5.'},
+  {id:73, cat:'L7', tag:'Lec 7 • boxVolume Default Arguments Trace', q:'Given prototype unsigned int boxVolume(unsigned int length = 1, unsigned int width = 1, unsigned int height = 1);, what do boxVolume(), boxVolume(10), and boxVolume(10, 5) return?', opts:['0, 10, 15','1, 10, 50','1, 100, 50','3, 12, 16'], ans:1, exp:'boxVolume() = 1*1*1 = 1; boxVolume(10) = 10*1*1 = 10; boxVolume(10, 5) = 10*5*1 = 50.'},
+  {id:74, cat:'L7', tag:'Lec 7 • Function Overloading Rules', q:'How does the compiler select the proper overloaded function, and is it valid to overload two functions that differ ONLY in their return type (e.g. int f(int); and double f(int);)?', opts:['By return type; Yes, it is valid','By matching the function signature (number, types, and order of parameters); False — differing only in return type causes a compilation error','By picking the first function in the file; Yes','At runtime randomly; No'], ans:1, exp:'Overloaded functions MUST have different parameter lists (signatures). Having identical parameter types and differing only in return type is a compilation error.'},
+  {id:75, cat:'L7', tag:'Lec 7 • Overloaded square & area Trace', q:'Given int square(int x) { return x*x; } and double square(double y) { return y*y; }, what do square(7) and square(7.5) output?', opts:['49 and 49','49 and 56.25','14 and 15.0','Ambiguous error'], ans:1, exp:'7 is an int literal (calls int square(int) -> 49); 7.5 is a double literal (calls double square(double) -> 56.25).'},
+  {id:76, cat:'L7', tag:'Lec 7 • Valid Prototype Syntax', q:'Which of the following is a valid function prototype for a function named calculate that takes no parameters and returns a double?', opts:['calculate double();','double calculate();','void calculate(double);','double calculate;'], ans:1, exp:'Function prototype syntax is: <return_type> <function_name>(<parameter_types>); -> double calculate();.'},
+  {id:77, cat:'L7', tag:'Lec 7 • Minimum of 3 Integers Header (Quiz 2)', q:'What function header completes: ........ { if (a < b && a < c) return a; else if (b < c) return b; else return c; } when called with three ints?', opts:['int min(int a, int b, int c)','void min(int a, int b, int c)','int min(int a, int b)','double min(int a, b, c)'], ans:0, exp:'Each parameter must have its own type declared (int a, int b, int c), and since the function returns an int, the return type is int.'},
+  {id:78, cat:'L7', tag:'Lec 7 • Modularity & Clock Speed Trap', q:'Which of the following is NOT a valid reason to modularize a program into functions?', opts:['To reduce code duplication and enable reuse','To simplify debugging, readability, and maintenance','To inherently increase the raw hardware clock speed of the CPU','To divide complex problems into self-contained units'], ans:2, exp:'Functions improve modularity, reuse, readability, and maintenance—they do NOT increase CPU hardware clock speed.'},
+  {id:79, cat:'L7', tag:'Lec 7 • Pythagorean <cmath> Expression', q:'What does sqrt(pow(3.0, 2.0) + pow(4.0, 2.0)) evaluate to?', opts:['7.0','5.0','25.0','12.0'], ans:1, exp:'pow(3.0, 2.0) = 9.0, pow(4.0, 2.0) = 16.0, and sqrt(9.0 + 16.0) = sqrt(25.0) = 5.0.'},
+  {id:80, cat:'L7', tag:'Lec 7 • Iterative Factorial Trace (Final 2025)', q:'What is the output of this Final Exam 2025 program?', code:'int calc(int n) {\n  int result = 1;\n  while (n > 1) { result *= n; n--; }\n  return result;\n}\nint main() { cout << calc(5); }', opts:['25','120','15','24'], ans:1, exp:'The while loop multiplies 1 * 5 * 4 * 3 * 2 = 120 (5!).'},
+
+  // LECTURE 8 (20 Qs)
+  {id:81, cat:'L8', tag:'Lec 8 • Pointer Definition & Indirection', q:'What does a pointer variable store as its value, what is referencing a value through a pointer called, and what value should an unused pointer be initialized to in modern C++?', opts:['A string literal; Recursion; void','The memory address of another variable; Indirection; nullptr','An array size; Overloading; &0','A data type; Concatenation; empty'], ans:1, exp:'A pointer stores a memory address. Accessing the target value via *ptr is called indirection (dereferencing). Initialize pointers to nullptr.'},
+  {id:82, cat:'L8', tag:'Lec 8 • Multiple Pointer Declaration Trap', q:'In C++, what are the data types of p and q in: int* p, q; vs. double *xPtr, *yPtr;?', opts:['Both p and q are int*; only xPtr is double*','p is a pointer to int (int*), while q is a normal int variable! In double *xPtr, *yPtr;, both are pointers to double','p is int and q is int*; syntax error','Both declarations cause compilation errors'], ans:1, exp:'High-Yield Trap (Lecture 8 Slide 6): The * binds only to the identifier immediately following it. In int* p, q;, q has no *, so q is a normal int!'},
+  {id:83, cat:'L8', tag:'Lec 8 • Address (&) vs. Dereference (*)', q:'Can the address operator & be applied to constants (like &5) or expressions (like &(x + 1))? And what does *(&x) evaluate to when int x = 10;?', opts:['Yes, & works on constants; *(&x) prints the memory address','False — & can ONLY be applied to modifiable variables (lvalues), never constants or expressions; *(&x) evaluates to 10 (since * and & are inverse operators)','Yes in main() only; 0','No; compilation error on *(&x)'], ans:1, exp:'& requires an lvalue variable in memory. * and & cancel each other out: &x gets the address of x, and * dereferences it back to 10.'},
+  {id:84, cat:'L8', tag:'Lec 8 • Wild & Null Pointer Dereference (Final Exam)', q:'What is the error in: int* number; cout << *number; ? And what happens at runtime if you dereference a nullptr or uninitialized wild pointer?', opts:['cout cannot print ints; safely returns 0','number is an uninitialized wild pointer holding a garbage address; dereferencing a wild pointer or nullptr causes Undefined Behavior / segmentation fault crash','int* must be written *int; allocates memory automatically','No error'], ans:1, exp:'Declaring int* number; without initializing it leaves a garbage address (wild pointer). Dereferencing it or nullptr crashes the program.'},
+  {id:85, cat:'L8', tag:'Lec 8 • Pointer Indirection Trace (Lec 8 Slide 13)', q:'What are the final values of var and x in these two snippets?', code:'// Snippet 1:\nint var = 5;\nint* pointVar = &var;\nvar = 7;\n*pointVar = 16;\n\n// Snippet 2:\nint x = 10;\nint *ptr = &x;\n*ptr = *ptr + 5;', opts:['var = 7, x = 10','var = 16, x = 15','var = 5, x = 15','var = 16, x = 10'], ans:1, exp:'Because pointVar points to var, *pointVar = 16 overwrites var in memory to 16. Similarly, *ptr = *ptr + 5 adds 5 directly to x -> 15.'},
+  {id:86, cat:'L8', tag:'Lec 8 • Pointer Aliasing Trap (Quiz 2 2024)', q:'What is the exact output of this Quiz 2 pointer question?', code:'void square(int *x, int *y) {\n  *x = (*x) * --(*y);\n}\nint main() {\n  int number = 30;\n  square(&number, &number);\n  cout << number;\n}', opts:['900','870','30','Compiler Error'], ans:1, exp:'Both pointers x and y point to the SAME variable (number = 30)! Pre-decrement --(*y) changes number in memory to 29, so (*x) * --(*y) evaluates 30 * 29 = 870.'},
+  {id:87, cat:'L8', tag:'Lec 8 • Pass-by-Pointer Swap (Lec 8 Slide 14)', q:'Given void swap(int* n1, int* n2) { int temp = *n1; *n1 = *n2; *n2 = temp; }, how do you call it from main() for int a = 1, b = 2;?', opts:['swap(a, b);','swap(&a, &b);','swap(*a, *b);','swap(int* a, int* b);'], ans:1, exp:'When a function takes pointer parameters (int* n1, int* n2), the caller must pass the memory addresses of the variables using the address operator: swap(&a, &b);.'},
+  {id:88, cat:'L8', tag:'Lec 8 • References (&) vs. Pointers', q:'What does a reference (int &cRef = count;) provide, how is int &count pronounced right-to-left, and what happens if you pass a constant 5 to void modify(int &x)?', opts:['An uninitialized copy; count is a pointer; modifies 5','An alias (another name) for an existing variable; "count is a reference to an int"; passing literal 5 to a non-const reference causes a compilation error','An array index; int is an address; returns nullptr','A dynamic pointer; references can be reassigned later'], ans:1, exp:'A reference is an alias that MUST be initialized at declaration, cannot be nullptr, cannot be reassigned to another variable, and cannot bind to a literal constant (5) if non-const.'},
+  {id:89, cat:'L8', tag:'Lec 8 • Pass-by-Value vs. Reference Trace (Final 2025)', q:'What is the exact output of this 2025 Final Exam question?', code:'void fun(int A, int &B) {\n  A = A + B;\n  B = A - B;\n  A = A - B;\n  cout << A << " " << B << " ";\n}\nint main() {\n  int a = 2, b = 16;\n  fun(a, b);\n  cout << a << ", " << b;\n}', opts:['16 2 2, 2','16 2 16, 2','2 16 2, 16','18 2 2, 2'], ans:0, exp:'Inside fun, A and B swap values: A becomes 16, B becomes 2 (prints "16 2 "). Back in main(), a was passed by VALUE (so a stays 2!), while b was passed by REFERENCE (&B, so b became 2) -> prints "2, 2".'},
+  {id:90, cat:'L8', tag:'Lec 8 • squareByValue vs. squareByReference', q:'If int x = 2, z = 4;, what are x and z in main() after calling squareByValue(x); and squareByReference(z);?', opts:['x = 4, z = 16','x = 2, z = 16','x = 2, z = 4','x = 4, z = 4'], ans:1, exp:'squareByValue modifies only a local copy (x stays 2 in main). squareByReference uses int &numberRef to modify the caller\'s original variable z directly to 16.'},
+  {id:91, cat:'L8', tag:'Lec 8 • Array Indexing & Pointer Decay', q:'How are C++ arrays indexed, what is the last index of a 9-element array, and what does the array name val decay to in int val[] = {3, 7, 9, 5}; int *valptr = val;?', opts:['1-indexed; last index 9; *valptr is 7','0-indexed (0 to N-1); last index of a 9-element array is 8; val decays to &val[0], so *valptr prints 3','0-indexed; last index 9; prints memory address','-1 indexed; last index 7; syntax error'], ans:1, exp:'C++ arrays are zero-indexed (size 9 has indices 0..8). An array name automatically decays into a pointer to its first element (&val[0]), so *valptr is val[0] = 3.'},
+  {id:92, cat:'L8', tag:'Lec 8 • Pointer Arithmetic on Arrays', q:'Given int arr[] = {10, 20, 30, 40, 50};, what do *(arr + 1), *(arr + 2), and arr[3] evaluate to?', opts:['11, 12, 30','20, 30, 40','10, 20, 30','Addresses only'], ans:1, exp:'Adding k to an array pointer advances it by k elements: *(arr + 1) is arr[1] (20), *(arr + 2) is arr[2] (30), and arr[3] is the 4th element (40).'},
+  {id:93, cat:'L8', tag:'Lec 8 • Array Loop Trap (Final 2025)', q:'What is the output of this Final Exam 2025 loop?', code:'int array[] = {3, 2, 4, 9, 7, 5, 3};\nint result = 0;\nfor (int n = 0; n < 8; n++)\n  result += array[3];\ncout << result;', opts:['33','72','36','27'], ans:1, exp:'Look closely: it adds array[3] (not array[n]!) on every iteration. array[3] is the 4th element (9), and the loop runs 8 times (n = 0..7): 8 * 9 = 72!'},
+  {id:94, cat:'L8', tag:'Lec 8 • Unary Scope Resolution Operator (::)', q:'What does the unary scope resolution operator (::) do in C++, what prints below, and what happens if ::x is used when NO global x exists?', code:'int x = 10;\nvoid show() {\n  int x = 5;\n  cout << x << " " << ::x;\n}', opts:['Accesses outer local block; prints 5 5; creates global x = 0','Accesses a global variable shadowed by a local variable of the same name; prints 5 10; causes a compilation error if no global x exists','Declares a pointer; prints 10 5; returns nullptr','Accesses class private members only; prints 10 10'], ans:1, exp:'::x bypasses the local x (5) and accesses the global x (10), printing 5 10. Using ::var when no global var exists is a compile error.'},
+  {id:95, cat:'L8', tag:'Lec 8 • Recursion Rules & Factorial Base Case', q:'What is a recursive function, what happens if its base case is omitted, how does its memory compare to iteration, and what is the base case of factorial(n)?', opts:['A loop; returns 0 if base case omitted; uses zero memory; n == 2','A function that calls itself; omitting the base case causes infinite recursion and Stack Overflow; uses more memory on the Call Stack than iteration; base case is n <= 1 returning 1 (0! = 1, 1! = 1)','A pointer; fails to compile without base case; faster than iteration; n == 0 returns 0','An inline function; converts to while loop'], ans:1, exp:'Recursion requires a base case to stop calling itself (for factorial: if (number <= 1) return 1;, recursive step: return number * factorial(number - 1);). Each call allocates a stack frame.'},
+  {id:96, cat:'L8', tag:'Lec 8 • Recursive Output Traces', q:'Evaluate the three recursive calls below:', code:'// (1) int f1(int n) { if (n==0) return 0; return n + f1(n-1); }\n// Call: f1(4)\n\n// (2) int f2(int n) { if (n<=0) return 0; return n + f2(n-2); }\n// Call: f2(3)\n\n// (3) int f3(int n) { if (n==0) return 0; return 2 * f3(n-1) + 1; }\n// Call: f3(3)', opts:['(1) 4, (2) 6, (3) 5','(1) 10, (2) 4, (3) 7','(1) 24, (2) 3, (3) 15','(1) 10, (2) 6, (3) 7'], ans:1, exp:'(1) 4+3+2+1+0 = 10. (2) 3 + f2(1) = 3 + 1 + f2(-1) = 3 + 1 + 0 = 4. (3) f3(0)=0 -> f3(1)=1 -> f3(2)=3 -> f3(3)=2(3)+1 = 7.'},
+  {id:97, cat:'L8', tag:'Lec 8 • Dynamic Memory (new / delete)', q:'Which operators allocate and free a single int vs. a dynamic array on the heap? And what happens if you delete a pointer twice vs. delete nullptr?', opts:['malloc/free; both crash','new int / delete ptr (single) and new int[n] / delete[] ptr (array); double delete causes undefined behavior/crash, whereas delete nullptr is safe and ignored','new / delete for both; double delete frees twice as much memory','create / destroy; both are safely ignored'], ans:1, exp:'Use new / delete for single objects and new[] / delete[] for arrays. Deleting a pointer twice corrupts the heap (crash); deleting nullptr is guaranteed safe.'},
+  {id:98, cat:'L8', tag:'Lec 8 • const Pointers, void* & Function Pointers', q:'How do you declare (1) a pointer to a constant int, (2) a pointer to a function void f(), and can a void* pointer be dereferenced without an explicit cast?', opts:['(1) int *const ptr; (2) void *f(); Yes, void* dereferences implicitly','(1) const int *ptr = &x; (2) void (*func_ptr)(); No — void* is typeless and MUST be explicitly cast before dereferencing or assigning to a typed pointer in C++','(1) const &ptr; (2) *void f(); Yes','Pointers cannot point to functions'], ans:1, exp:'const int *ptr = &x; prevents modifying *ptr. void (*func_ptr)(); is a function pointer (parentheses around *func_ptr are mandatory). void* requires an explicit type cast.'},
+  {id:99, cat:'L8', tag:'Lec 8 • struct Syntax & Tail Recursion (Final Exam)', q:'What keyword introduces a structure declaration, what is the syntax error in: struct Part { int n; char name[26]; } , and what is tail recursion?', opts:['class; arrays not allowed in struct; recursion without base case','struct; missing terminating semicolon (;) after the closing brace }; of the struct definition; a recursive function where the recursive call is the very last operation before returning','record; n must be initialized; calling main()','union; no error; mutual recursion'], ans:1, exp:'Final Exam 2024-2025 Q1.2 & Q3(4): struct introduces a structure, and every struct definition MUST end with };. Tail recursion performs the recursive call as its final action.'},
+  {id:100, cat:'L8', tag:'Lec 8 • Smart Pointers & Double Pointers', q:'What is a double pointer (int **ptr), and what is the primary advantage of C++ smart pointers (std::unique_ptr, std::shared_ptr) over raw pointers?', opts:['A pointer to a double float; smart pointers require manual delete','A pointer that stores the memory address of another pointer; smart pointers automatically manage memory and prevent memory leaks when going out of scope','Invalid syntax; smart pointers run on the GPU','A pointer that increments by 2; no difference'], ans:1, exp:'int **ptr stores the address of an int* pointer. Smart pointers automatically deallocate heap memory when they go out of scope, preventing memory leaks.'}
+];
+
+const ESSAYS = [
+  {title:'1. Final Exam 2024–2025 Q5: Cube of a Number Function', tag:'Final Exam • Functions', code:`#include <iostream>
+using namespace std;
+
+float cube(float n) {
+    return n * n * n;
+}
+
+int main() {
+    float num;
+    cout << "Enter a number: ";
+    cin >> num;
+    cout << "Cube = " << cube(num) << endl;
+    return 0;
+}`},
+  {title:'2. Final Exam 2024–2025 Q6: Count Positive & Negative in Array[10]', tag:'Final Exam • Arrays & Loops', code:`#include <iostream>
+using namespace std;
+
+int main() {
+    int number[10];
+    int positiveCount = 0, negativeCount = 0;
+    cout << "Enter 10 integers: ";
+    for (int i = 0; i < 10; i++) {
+        cin >> number[i];
+        if (number[i] > 0)
+            positiveCount++;
+        else if (number[i] < 0)
+            negativeCount++;
+    }
+    cout << "Positive numbers: " << positiveCount << endl;
+    cout << "Negative numbers: " << negativeCount << endl;
+    return 0;
+}`},
+  {title:'3. Final Exam 2025–2026: Evaluate f(x) = x^8 + sin(x) + 1 when x = 5', tag:'Final Exam • <cmath>', code:`#include <iostream>
+#include <cmath>
+using namespace std;
+
+double f(double x) {
+    return pow(x, 8) + sin(x) + 1;
+}
+
+int main() {
+    double x = 5.0;
+    cout << "f(5) = " << f(x) << endl;
+    return 0;
+}`},
+  {title:'4. Final Exam 2025–2026: Overloaded Square Root root(int) & root(double)', tag:'Final Exam • Overloading', code:`#include <iostream>
+#include <cmath>
+using namespace std;
+
+double root(int n) { return sqrt(n); }
+double root(double n) { return sqrt(n); }
+
+int main() {
+    int a = 25;
+    double b = 20.25;
+    cout << "Root of int: " << root(a) << endl;
+    cout << "Root of double: " << root(b) << endl;
+    return 0;
+}`},
+  {title:'5. Lecture 8 Slide 14: Pass-by-Pointer Swap swap(&a, &b)', tag:'Lecture 8 • Pointers', code:`#include <iostream>
+using namespace std;
+
+void swap(int* n1, int* n2) {
+    int temp = *n1;
+    *n1 = *n2;
+    *n2 = temp;
+}
+
+int main() {
+    int a = 1, b = 2;
+    swap(&a, &b);
+    cout << "After swap: a = " << a << ", b = " << b << endl;
+    return 0;
+}`},
+  {title:'6. Lecture 8 Slide 20: Pass-by-Value vs. Pass-by-Reference', tag:'Lecture 8 • References (&)', code:`#include <iostream>
+using namespace std;
+
+int squareByValue(int number) {
+    return number *= number; // caller's variable NOT modified
+}
+
+void squareByReference(int &numberRef) {
+    numberRef *= numberRef;  // caller's variable IS modified
+}
+
+int main() {
+    int x = 2, z = 4;
+    cout << squareByValue(x) << " | x is still: " << x << endl;
+    squareByReference(z);
+    cout << "z after reference call: " << z << endl;
+    return 0;
+}`},
+  {title:'7. Lecture 8 Slide 26: Default Arguments boxVolume()', tag:'Lecture 8 • Default Args', code:`#include <iostream>
+using namespace std;
+
+unsigned int boxVolume(unsigned int length = 1, unsigned int width = 1, unsigned int height = 1);
+
+int main() {
+    cout << boxVolume() << endl;          // 1*1*1 = 1
+    cout << boxVolume(10) << endl;        // 10*1*1 = 10
+    cout << boxVolume(10, 5) << endl;     // 10*5*1 = 50
+    cout << boxVolume(10, 5, 2) << endl;  // 10*5*2 = 100
+    return 0;
+}
+
+unsigned int boxVolume(unsigned int length, unsigned int width, unsigned int height) {
+    return length * width * height;
+}`},
+  {title:'8. Lecture 8 Slide 30 & 33: Scope Resolution (::x) & Overloaded area()', tag:'Lecture 8 • :: & Overloading', code:`#include <iostream>
+using namespace std;
+
+int x = 10; // Global variable
+
+int area(int a) { return a * a; }                      // Square
+int area(int a, int b) { return a * b; }               // Rectangle
+double area(float r) { return 3.14159 * r * r; }       // Circle
+
+int main() {
+    int x = 5; // Local shadows global
+    cout << "Local x = " << x << ", Global ::x = " << ::x << endl;
+    cout << area(5) << " | " << area(5, 10) << " | " << area(2.5f) << endl;
+    return 0;
+}`},
+  {title:'9. Lecture 8 Slide 38–39: Recursive & Iterative Factorial', tag:'Lecture 8 • Recursion', code:`#include <iostream>
+using namespace std;
+
+unsigned long factorial(unsigned long number) {
+    if (number <= 1) // Base case: 0! = 1 and 1! = 1
+        return 1;
+    else             // Recursive step
+        return number * factorial(number - 1);
+}
+
+int main() {
+    for (unsigned int i = 0; i <= 10; ++i)
+        cout << i << "! = " << factorial(i) << endl;
+    return 0;
+}`},
+  {title:'10. Lecture 6 Slide 25–30: All 3 Patterns of add() + Chained Call', tag:'Lecture 7 • Function Patterns', code:`#include <iostream>
+using namespace std;
+
+// Pattern 1: void add() -> cin and cout both inside add()
+// Pattern 2: void add(int a, int b) -> cin in main, cout in add()
+// Pattern 3: int add(int a, int b) -> returns a + b to main()
+int add(int a, int b) {
+    return a + b;
+}
+
+int main() {
+    int a, b, c, d;
+    cin >> a >> b;
+    c = add(a, b);
+    d = add(a, b);
+    cout << add(c, d) << endl;
+    return 0;
+}`},
+  {title:'11. Quiz 2 2023 Q3: Solid Square of Asterisks & Minimum of 3 Ints', tag:'Quiz 2 • Functions & Nested Loops', code:`#include <iostream>
+using namespace std;
+
+void square(int s) {
+    for (int row = 1; row <= s; ++row) {
+        for (int col = 1; col <= s; ++col)
+            cout << '*';
+        cout << endl;
+    }
+}
+
+int min(int a, int b, int c) {
+    if (a < b && a < c) return a;
+    else if (b < c)     return b;
+    else                return c;
+}
+
+int main() {
+    square(5);
+    cout << "Min: " << min(3, 1, 2) << endl;
+    return 0;
+}`},
+  {title:'12. Lecture 4: Switch Calculator & Nested if...else Grading System', tag:'Lecture 3–4 • Selection', code:`#include <iostream>
+using namespace std;
+
+int main() {
+    double n1, n2; char op;
+    cin >> n1 >> op >> n2;
+    switch (op) {
+        case '+': cout << n1 + n2 << endl; break;
+        case '-': cout << n1 - n2 << endl; break;
+        case '*': cout << n1 * n2 << endl; break;
+        case '/':
+            if (n2 != 0) cout << n1 / n2 << endl;
+            else cout << "Error: Division by zero" << endl;
+            break;
+        default: cout << "Invalid operator" << endl;
+    }
+    return 0;
+}`},
+  {title:'13. Lecture 5 Slides 15–33: Loop Conversions (for / while / do...while)', tag:'Lecture 5 • Repetition', code:`#include <iostream>
+using namespace std;
+
+int main() {
+    // Descending multiples of 3 from 15 down to 3:
+    // (a) for loop:
+    for (int i = 15; i >= 3; i -= 3) cout << i << " ";
+
+    // (b) while loop:
+    int j = 15;
+    while (j >= 3) { cout << j << " "; j -= 3; }
+
+    // (c) do...while loop:
+    int k = 15;
+    do { cout << k << " "; k -= 3; } while (k >= 3);
+    return 0;
+}`},
+  {title:'14. Lecture 5 Slide 42: goto Average of Positive Numbers', tag:'Lecture 5 • Jump Statements', code:`#include <iostream>
+using namespace std;
+
+int main() {
+    float num, average, sum = 0.0;
+    int i, n;
+    cout << "Maximum number of inputs: ";
+    cin >> n;
+    for (i = 1; i <= n; ++i) {
+        cout << "Enter n" << i << ": ";
+        cin >> num;
+        if (num < 0.0)
+            goto jump;
+        sum += num;
+    }
+jump:
+    average = sum / (i - 1);
+    cout << "\nAverage = " << average << endl;
+    return 0;
+}`},
+  {title:'15. Summary Lec 6: Right-Angled Triangle of Stars (Nested for)', tag:'Lecture 6 • 2D Patterns', code:`#include <iostream>
+using namespace std;
+
+int main() {
+    for (int i = 1; i <= 5; i++) {
+        for (int j = 1; j <= i; j++) {
+            cout << "*";
+        }
+        cout << endl;
+    }
+    return 0;
+}`},
+  {title:'16. Final Exam 2024–2025 Q3: All 5 Code Error Corrections', tag:'Final Exam • Debugging', code:`// 1) Wild Pointer -> Initialize to valid address or nullptr:
+int val = 0; int* number = &val; cout << *number << endl;
+
+// 2) Multi-statement do...while -> Enclose body in braces {}:
+int i = 0; do { cout << i << endl; i++; } while (i < 5);
+
+// 3) Assignment in if -> Use equality ==:
+if (gender == 1) cout << "Woman" << endl;
+
+// 4) struct definition -> End with semicolon };
+struct Part { int partNumber; char partName[26]; };
+
+// 5) Function definition -> Remove ; after header & don't redeclare param a:
+void f(double a) { cout << a << endl; }`}
+];
+
+let state = JSON.parse(localStorage.getItem('cs102_pub_v1') || '{"answered":{},"starred":{}}');
+let currentFilter = 'ALL';
+let skimMode = false;
+let items = [...MCQS];
+
+function saveState() {
+  localStorage.setItem('cs102_pub_v1', JSON.stringify(state));
+  updateStats();
+}
+
+function updateStats() {
+  const keys = Object.keys(state.answered);
+  const correct = keys.filter(k => state.answered[k] === true).length;
+  const pct = keys.length ? Math.round((correct / keys.length) * 100) : 0;
+  document.getElementById('scorePill').textContent = `Score: ${correct} / ${keys.length} (${pct}%)`;
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.controls button').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  render();
+}
+
+function toggleSkim() {
+  skimMode = !skimMode;
+  const btn = document.getElementById('skimBtn');
+  btn.textContent = `👁️ Skim Mode: ${skimMode ? 'ON' : 'OFF'}`;
+  btn.classList.toggle('active', skimMode);
+  render();
+}
+
+function shuffleQuestions() {
+  items.sort(() => Math.random() - 0.5);
+  render();
+}
+
+function resetProgress() {
+  state = { answered: {}, starred: {} };
+  saveState();
+  render();
+}
+
+function toggleStar(id) {
+  state.starred[id] = !state.starred[id];
+  if (!state.starred[id]) delete state.starred[id];
+  saveState();
+  render();
+}
+
+function answer(id, idx, ans) {
+  state.answered[id] = (idx === ans);
+  saveState();
+  render();
+}
+
+function copyCode(idx, btn) {
+  navigator.clipboard.writeText(ESSAYS[idx].code);
+  btn.textContent = '✅ Copied!';
+  setTimeout(() => btn.textContent = '📋 Copy Code', 1200);
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function render() {
+  const app = document.getElementById('app');
+  const q = document.getElementById('searchBox').value.trim().toLowerCase();
+
+  if (currentFilter === 'ESSAY') {
+    const filteredEssays = ESSAYS.filter(e => !q || e.title.toLowerCase().includes(q) || e.code.toLowerCase().includes(q));
+    document.getElementById('countPill').textContent = `Showing: ${filteredEssays.length} Templates`;
+    app.innerHTML = filteredEssays.map((e, idx) => `
+      <div class="q-card">
+        <div class="q-header">
+          <span class="badge">${escapeHtml(e.tag)}</span>
+          <button class="copy-btn" onclick="copyCode(${idx}, this)">📋 Copy Code</button>
+        </div>
+        <div class="q-title">${escapeHtml(e.title)}</div>
+        <pre>${escapeHtml(e.code)}</pre>
+      </div>
+    `).join('');
+    updateStats();
+    return;
+  }
+
+  const filtered = items.filter(item => {
+    if (currentFilter === 'L13' && item.cat !== 'L13') return false;
+    if (currentFilter === 'L4' && item.cat !== 'L4') return false;
+    if (currentFilter === 'L56' && item.cat !== 'L56') return false;
+    if (currentFilter === 'L7' && item.cat !== 'L7') return false;
+    if (currentFilter === 'L8' && item.cat !== 'L8') return false;
+    if (currentFilter === 'MISS' && state.answered[item.id] !== false) return false;
+    if (currentFilter === 'STAR' && !state.starred[item.id]) return false;
+    if (q) {
+      const hay = (item.q + ' ' + (item.code || '') + ' ' + item.opts.join(' ') + ' ' + item.exp).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  document.getElementById('countPill').textContent = `Showing: ${filtered.length} Qs`;
+
+  if (!filtered.length) {
+    app.innerHTML = `<div class="q-card"><div class="q-title">No matching questions found in this filter.</div></div>`;
+    updateStats();
+    return;
+  }
+
+  app.innerHTML = filtered.map(item => {
+    const isAnswered = state.answered[item.id] !== undefined;
+    const showAns = skimMode || isAnswered;
+    const isStar = !!state.starred[item.id];
+    const letters = ['A', 'B', 'C', 'D'];
+
+    return `
+      <div class="q-card">
+        <div class="q-header">
+          <span class="badge">#${item.id} • ${escapeHtml(item.tag)}</span>
+          <button class="star-btn ${isStar ? 'starred' : ''}" onclick="toggleStar(${item.id})" title="Bookmark Question">★</button>
+        </div>
+        <div class="q-title">${escapeHtml(item.q)}</div>
+        ${item.code ? `<pre>${escapeHtml(item.code)}</pre>` : ''}
+        <div class="options">
+          ${item.opts.map((opt, idx) => {
+            let cls = 'opt-btn';
+            if (showAns) {
+              if (idx === item.ans) cls += ' correct';
+              else if (isAnswered && state.answered[item.id] === false) cls += ' wrong';
+            }
+            return `<button class="${cls}" onclick="answer(${item.id}, ${idx}, ${item.ans})">
+              <strong>${letters[idx]})</strong> <span>${escapeHtml(opt)}</span>
+            </button>`;
+          }).join('')}
+        </div>
+        <div class="exp-box ${showAns ? 'show' : ''}">
+          <strong>Rule / Explanation:</strong> ${escapeHtml(item.exp)}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  updateStats();
+}
+
+render();
+</script>
+</body>
+</html>
