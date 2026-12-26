@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سؤال سريع ❤️</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      font-family: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif;
+      background: radial-gradient(circle at top, #ff9a9e 0%, #fecfef 45%, #fbc2eb 100%);
+      overflow: hidden;
+      position: relative;
+      transition: background 0.6s ease;
+    }
+
+    body.romantic-mode {
+      background: radial-gradient(circle at top, #ff4b7d 0%, #ff758c 45%, #ff7eb3 100%);
+    }
+
+    .hearts {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .heart {
+      position: absolute;
+      bottom: -40px;
+      opacity: 0.35;
+      animation: floatUp linear infinite;
+      will-change: transform, opacity;
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) scale(0.9);
+        opacity: 0;
+      }
+      15% {
+        opacity: 0.45;
+      }
+      85% {
+        opacity: 0.45;
+      }
+      100% {
+        transform: translateY(-115vh) scale(1.25);
+        opacity: 0;
+      }
+    }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .card {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-radius: 24px;
+      padding: 36px 28px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(130, 20, 65, 0.22);
+      animation: popIn 0.35s ease;
+    }
+
+    @keyframes popIn {
+      from {
+        transform: scale(0.92);
+        opacity: 0;
+      }
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .question {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #2b192e;
+      margin-bottom: 28px;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 14px 24px;
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    @media (hover: hover) {
+      button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+      }
+    }
+
+    .btn-yes {
+      background: #ff2e63;
+      color: #fff;
+    }
+
+    .btn-no {
+      background: #ece8f0;
+      color: #2b192e;
+    }
+
+    .btn-no.floating {
+      position: fixed;
+      right: auto;
+      bottom: auto;
+      margin: 0;
+      z-index: 10;
+      max-width: calc(100vw - 32px);
+      transition: left 0.22s ease, top 0.22s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .btn-retry {
+      margin-top: 22px;
+      background: #2b192e;
+      color: #fff;
+    }
+
+    .message-yes {
+      font-size: 1.4rem;
+      line-height: 1.85;
+      color: #8a0f3d;
+      font-weight: 700;
+    }
+
+    .message-no {
+      font-size: 1.4rem;
+      line-height: 1.75;
+      color: #2b192e;
+      font-weight: 700;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="hearts" id="hearts" aria-hidden="true"></div>
+
+  <main class="shell">
+    <section class="card" id="questionView">
+      <h1 class="question">يا حيوانة</h1>
+      <div class="buttons" id="buttonsGroup">
+        <button class="btn-yes" id="yesBtn">نعم يعيوني</button>
+        <button class="btn-no" id="noBtn">كلمني بطريقة عدلة</button>
+      </div>
+    </section>
+
+    <section class="card hidden" id="yesView">
+      <p class="message-yes">
+        بحبكككككك يا جزمههههههه ويا ويلك لو مردتيش عليها بعد كدا من قلبك ونفسي اديكي بوسة دلوقتي في خدك واحضنك , وواخدك من قفاكي للسنة الجديدة ❤️
+      </p>
+    </section>
+
+    <section class="card hidden" id="noView">
+      <p class="message-no">طب انتي حيوانة بقا وحيوانتي كمااان وإجابة خاطئة 😒</p>
+      <button class="btn-retry" id="retryBtn">جرب تاني</button>
+    </section>
+  </main>
+
+  <script>
+    const views = {
+      question: document.getElementById("questionView"),
+      yes: document.getElementById("yesView"),
+      no: document.getElementById("noView"),
+    };
+    const buttonsGroup = document.getElementById("buttonsGroup");
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn = document.getElementById("noBtn");
+    const retryBtn = document.getElementById("retryBtn");
+    const heartsContainer = document.getElementById("hearts");
+
+    const MAX_DODGES = 3;
+    let dodgeCount = 0;
+    let lastMoveTime = 0;
+    let isFloating = false;
+
+    function resetNoButton() {
+      dodgeCount = 0;
+      lastMoveTime = 0;
+      isFloating = false;
+      noBtn.classList.remove("floating");
+      noBtn.style.left = "";
+      noBtn.style.top = "";
+      if (noBtn.parentElement !== buttonsGroup) {
+        buttonsGroup.appendChild(noBtn);
+      }
+    }
+
+    function showView(activeKey, romantic = false) {
+      if (activeKey !== "question") {
+        resetNoButton();
+      }
+      Object.entries(views).forEach(([key, el]) => {
+        el.classList.toggle("hidden", key !== activeKey);
+      });
+      document.body.classList.toggle("romantic-mode", romantic);
+    }
+
+    function overlaps(ax, ay, aw, ah, rect, buffer = 10) {
+      return (
+        ax < rect.right + buffer &&
+        ax + aw > rect.left - buffer &&
+        ay < rect.bottom + buffer &&
+        ay + ah > rect.top - buffer
+      );
+    }
+
+    function dodgeNoButton() {
+      if (dodgeCount >= MAX_DODGES) return;
+
+      const startRect = noBtn.getBoundingClientRect();
+
+      if (!isFloating) {
+        document.body.appendChild(noBtn);
+        noBtn.classList.add("floating");
+        noBtn.style.left = `${startRect.left}px`;
+        noBtn.style.top = `${startRect.top}px`;
+        void noBtn.offsetWidth;
+        isFloating = true;
+      }
+
+      const vw = Math.min(window.innerWidth, document.documentElement.clientWidth);
+      const vh = Math.min(window.innerHeight, document.documentElement.clientHeight);
+      const btnW = noBtn.offsetWidth;
+      const btnH = noBtn.offsetHeight;
+      const pad = 16;
+      const maxX = Math.max(pad, vw - btnW - pad);
+      const maxY = Math.max(pad, vh - btnH - pad);
+
+      const yesRect = yesBtn.getBoundingClientRect();
+      const cardRect = views.question.getBoundingClientRect();
+
+      let chosen = null;
+      let fallback = null;
+      let fallbackDist = -1;
+
+      for (let i = 0; i < 40; i++) {
+        const x = pad + Math.random() * (maxX - pad);
+        const y = pad + Math.random() * (maxY - pad);
+
+        if (overlaps(x, y, btnW, btnH, yesRect, 12)) continue;
+
+        const dist = Math.hypot(x - startRect.left, y - startRect.top);
+        if (dist > fallbackDist) {
+          fallbackDist = dist;
+          fallback = { x, y };
+        }
+
+        if (dist >= 100 && !overlaps(x, y, btnW, btnH, cardRect, 10)) {
+          chosen = { x, y };
+          break;
+        }
+      }
+
+      const target = chosen || fallback || { x: pad, y: pad };
+      noBtn.style.left = `${Math.round(target.x)}px`;
+      noBtn.style.top = `${Math.round(target.y)}px`;
+
+      dodgeCount += 1;
+      lastMoveTime = Date.now();
+    }
+
+    function spawnHearts(count = 18) {
+      const fragment = document.createDocumentFragment();
+      const symbols = ["❤️", "💖", "💕", "💗"];
+
+      for (let i = 0; i < count; i++) {
+        const heart = document.createElement("span");
+        heart.className = "heart";
+        heart.textContent = symbols[i % symbols.length];
+        heart.style.left = `${Math.random() * 100}%`;
+        heart.style.fontSize = `${18 + Math.random() * 22}px`;
+        heart.style.animationDuration = `${5 + Math.random() * 6}s`;
+        heart.style.animationDelay = `${Math.random() * 4}s`;
+        fragment.appendChild(heart);
+      }
+
+      heartsContainer.replaceChildren(fragment);
+    }
+
+    spawnHearts(12);
+
+    yesBtn.addEventListener("click", () => {
+      showView("yes", true);
+      spawnHearts(32);
+    });
+
+    noBtn.addEventListener("pointerenter", (e) => {
+      if (
+        e.pointerType === "mouse" &&
+        dodgeCount < MAX_DODGES &&
+        Date.now() - lastMoveTime >= 300
+      ) {
+        dodgeNoButton();
+      }
+    });
+
+    noBtn.addEventListener("click", (e) => {
+      if (Date.now() - lastMoveTime < 350) {
+        e.preventDefault();
+        return;
+      }
+      if (dodgeCount < MAX_DODGES) {
+        e.preventDefault();
+        dodgeNoButton();
+        return;
+      }
+      showView("no", false);
+    });
+
+    retryBtn.addEventListener("click", () => {
+      showView("question", false);
+    });
+  </script>
+</body>
+</html>
